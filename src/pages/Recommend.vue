@@ -11,7 +11,7 @@ import { addVolunteer, loadVolunteers } from '../utils/storage'
 
 const searched = ref(false)
 const loading = ref(false)
-const result = ref({ userRank: undefined, rankSource: '', items: [], missingHistoryCount: 0 })
+const result = ref({ userRank: undefined, rankSource: '', items: [], missingHistoryCount: 0, missingEstimateCount: 0 })
 const activeCategory = ref('全部')
 const page = ref(1)
 const pageSize = 10
@@ -46,11 +46,12 @@ onBeforeUnmount(() => window.removeEventListener('volunteers-changed', syncCount
 
 <template>
   <section>
-    <header class="page-heading"><h1>志愿推荐</h1><p>结合 2026 招生计划和近三年最低投档位次，生成冲、稳、保、兜底分层参考。</p></header>
+    <header class="page-heading"><h1>志愿推荐</h1><p>以 2026 专业预估位次为主、近三年数据为辅助，生成冲、稳、保、兜底分层参考。</p></header>
     <div class="surface-card search-panel" v-loading="loading"><SearchForm @search="search" /></div>
     <div v-if="searched" class="results">
       <div class="result-heading"><div><h2>推荐结果</h2><p>参考位次：{{ result.userRank?.toLocaleString() }}（{{ result.rankSource }}）</p></div><VolunteerCart :count="volunteerCount" /></div>
-      <el-alert v-if="result.missingHistoryCount" class="coverage-alert" type="warning" :closable="false" show-icon :title="`${result.missingHistoryCount} 个符合筛选条件的专业组因缺少可靠历史位次，未参与冲稳保分层。`" />
+      <el-alert class="coverage-alert" type="info" :closable="false" show-icon title="预估位次用于志愿草表辅助，不代表录取概率；展开每行可查看匹配专业及近三年数据。" />
+      <el-alert v-if="result.missingEstimateCount || result.missingHistoryCount" class="coverage-alert" type="warning" :closable="false" show-icon :title="`${result.missingEstimateCount || result.missingHistoryCount} 个符合筛选条件的专业组因缺少有效 2026 预估位次，未参与冲稳保分层。`" />
       <div class="summary-grid">
         <button v-for="name in RECOMMEND_CATEGORIES" :key="name" :class="['summary-card', { active: activeCategory === name }]" @click="activeCategory = name; page = 1"><span>{{ name }}</span><strong>{{ categoryCounts[name] }}</strong></button>
       </div>

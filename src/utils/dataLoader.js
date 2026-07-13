@@ -21,7 +21,9 @@ export async function loadCsv(fileName) {
   if (!response.ok) throw new Error(`数据加载失败：${fileName} (${response.status})`)
   const buffer = await response.arrayBuffer()
   const csvText = new TextDecoder('utf-8').decode(buffer).replace(/^\uFEFF/, '')
-  const workbook = XLSX.read(csvText, { type: 'string' })
+  // Keep CSV values as text so codes such as professional code "01" retain
+  // their leading zero. Numeric fields are normalized by their consumers.
+  const workbook = XLSX.read(csvText, { type: 'string', raw: true })
   const sheet = workbook.Sheets[workbook.SheetNames[0]]
   return XLSX.utils.sheet_to_json(sheet, { defval: '' })
 }
