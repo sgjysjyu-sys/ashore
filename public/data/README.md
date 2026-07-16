@@ -28,7 +28,17 @@
 
 - `score`：分数；`rank_from`、`rank_to`：该分数对应的位次区间。
 - `count`：该分数段人数；`remarks`：数据说明。
-- 两份一分一段数据不是 `工作簿3.xlsx` 的内容，本次导入会原样保留，仅用于用户未填写位次时由分数辅助换算。
+- 两份一分一段数据不是 `工作簿3.xlsx` 的内容，历史位次导入会原样保留，仅用于用户未填写位次时由分数辅助换算。
+- 当前 2026 数据并不完整：物理、历史均存在大段缺分，部分原始累计人数也存在倒退或段内人数不一致。只有未标记异常的精确分数可作为换算锚点，不能将文件覆盖范围描述为完整一分一段表。
+
+## ranks_2023_*.csv / ranks_2024_*.csv / ranks_2025_*.csv
+
+- 每个年度分别生成 `physics`（物理）和 `history`（历史）两份文件，共六份历史一分一段数据。
+- 统一字段：`year`、`subject`、`score`、`score_max`、`rank_from`、`rank_to`、`count`、`batch`、`control_score`、`quality`、`remarks`、`source_method`、`data_basis`。
+- 单一分数记录的 `score` 与 `score_max` 相同；最高分聚合段保留原始上下界，不拆分成虚假的单分记录。
+- 原始段内人数为 0 时，`rank_from` 与 `rank_to` 都保留为该行累计人数，并在 `remarks` 中明确说明。
+- `source_method=user_provided_annual_rank_table` 表示数据来自用户提供的年度一分一段表，不代表网站对数据作出官方来源背书。
+- `rank_import_report.json` 记录源文件名与 SHA-256、六份输出的哈希和行数、年度覆盖、零人数、最高分聚合区间，以及现有 2026 表的缺分和异常审计。报告不保存本机绝对路径。
 
 ## schools.csv
 
@@ -45,3 +55,11 @@ npm.cmd run import:data -- "C:\Users\yh041\Desktop\工作簿3.xlsx"
 ```
 
 导入器会先在临时目录生成全部 CSV，检查必填字段、重复专业键、数值范围、组内一致性、计划合计及固定验收统计，并回读验证 CSV 表头和行数。全部通过后才替换正式数据；替换失败会恢复旧文件。`ranks_2026_physics.csv` 和 `ranks_2026_history.csv` 不会被改写。
+
+历史一分一段表使用独立命令导入：
+
+```powershell
+npm.cmd run import:ranks -- "C:\Users\yh041\Desktop\新建文件夹 (2)"
+```
+
+历史位次导入器会查找目录内的 2023、2024、2025 年 XLSX，使用 SheetJS 读取并标准化。导入前会验证固定行数、连续发布分数范围、累计人数单调性、段内人数增量、零人数记录和最高分聚合区间；全部通过后才以带回滚的原子替换方式更新六份 CSV 与审计报告。目录中的 2026 CSV 仅与项目现有数据核对，不会覆盖现有 2026 文件。

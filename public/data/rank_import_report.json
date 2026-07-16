@@ -1,0 +1,430 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-07-16T13:20:43.133Z",
+  "sourceFiles": [
+    {
+      "fileName": "2026_历史_一分一段表.csv",
+      "role": "provided_2026_reference_not_imported",
+      "imported": false,
+      "matches_existing_project_data": true,
+      "sha256": "179434dc6d73c0425e73e7706430e873fab4d4736be7a480c549078275563d03"
+    },
+    {
+      "fileName": "2026_物理_一分一段表.csv",
+      "role": "provided_2026_reference_not_imported",
+      "imported": false,
+      "matches_existing_project_data": true,
+      "sha256": "ad107e7ec0433f4de5414c2e8c9fb3e6179dc55bdad0c672d933532edefc978d"
+    },
+    {
+      "fileName": "湖北2023年的一分一段表.xlsx",
+      "role": "historical_rank_workbook",
+      "imported": true,
+      "sha256": "0e1d346e2925d8cf5dbac225770a4ae71ed4a73dd49b4c726946a35cbd262630"
+    },
+    {
+      "fileName": "湖北2024年的一分一段表.xlsx",
+      "role": "historical_rank_workbook",
+      "imported": true,
+      "sha256": "59f77026f9b10c8651bdd105d9608cf47156d04ff48a3c1c99a9ef3242acef6d"
+    },
+    {
+      "fileName": "湖北2025年的一分一段表.xlsx",
+      "role": "historical_rank_workbook",
+      "imported": true,
+      "sha256": "656c98b7e7b808582bb1a33dbb4d96c4df4139a6e08c6175b2584874a0a82827"
+    }
+  ],
+  "outputs": [
+    {
+      "fileName": "ranks_2023_physics.csv",
+      "sha256": "dade3bf570590270f15851cc2c29b70a1f4f06f11f2c250b85397b54d5aef0fd",
+      "row_count": 548
+    },
+    {
+      "fileName": "ranks_2023_history.csv",
+      "sha256": "c600be94cceb0e08f22972ee7197e3fa1d3c1b45e0242e89a91bb3b4501ffc13",
+      "row_count": 520
+    },
+    {
+      "fileName": "ranks_2024_physics.csv",
+      "sha256": "b4b8bb3d8ead47dbf158f16fdf0cc42f3f8666554d6b4707c503d9153d581280",
+      "row_count": 546
+    },
+    {
+      "fileName": "ranks_2024_history.csv",
+      "sha256": "7452fab0d837472300f786d46b3d1135f6e9b3c2d9ade8b2f23c45513b9e348d",
+      "row_count": 521
+    },
+    {
+      "fileName": "ranks_2025_physics.csv",
+      "sha256": "e4098e944d66be2247e4d0a6c247d63d38f42088e3273d9ed64c7120902f73c3",
+      "row_count": 693
+    },
+    {
+      "fileName": "ranks_2025_history.csv",
+      "sha256": "83c89b5c8ac808cdaed05042dbc11dbde617f6df6d5990f9367922927dd5aa4d",
+      "row_count": 675
+    }
+  ],
+  "validation": {
+    "passed": true,
+    "expected_total_rows": 3503,
+    "actual_total_rows": 3503,
+    "expected_zero_count_rows": 57,
+    "actual_zero_count_rows": 57,
+    "fixed_row_counts": {
+      "2023": {
+        "physics": 548,
+        "history": 520
+      },
+      "2024": {
+        "physics": 546,
+        "history": 521
+      },
+      "2025": {
+        "physics": 693,
+        "history": 675
+      }
+    },
+    "continuous_published_score_coverage": true,
+    "cumulative_counts_monotonic": true,
+    "cumulative_increments_match_segment_counts": true,
+    "top_aggregate_ranges_preserved": true
+  },
+  "historicalCoverage": {
+    "2023": {
+      "physics": {
+        "row_count": 548,
+        "published_score_min": 150,
+        "published_score_max": 750,
+        "continuous_published_coverage": true,
+        "zero_count_rows": 1,
+        "ending_cumulative_count": 218557
+      },
+      "history": {
+        "row_count": 520,
+        "published_score_min": 150,
+        "published_score_max": 750,
+        "continuous_published_coverage": true,
+        "zero_count_rows": 0,
+        "ending_cumulative_count": 132234
+      }
+    },
+    "2024": {
+      "physics": {
+        "row_count": 546,
+        "published_score_min": 150,
+        "published_score_max": 750,
+        "continuous_published_coverage": true,
+        "zero_count_rows": 0,
+        "ending_cumulative_count": 245038
+      },
+      "history": {
+        "row_count": 521,
+        "published_score_min": 150,
+        "published_score_max": 750,
+        "continuous_published_coverage": true,
+        "zero_count_rows": 1,
+        "ending_cumulative_count": 124223
+      }
+    },
+    "2025": {
+      "physics": {
+        "row_count": 693,
+        "published_score_min": 0,
+        "published_score_max": 750,
+        "continuous_published_coverage": true,
+        "zero_count_rows": 30,
+        "ending_cumulative_count": 249802
+      },
+      "history": {
+        "row_count": 675,
+        "published_score_min": 0,
+        "published_score_max": 750,
+        "continuous_published_coverage": true,
+        "zero_count_rows": 25,
+        "ending_cumulative_count": 141436
+      }
+    }
+  },
+  "topAggregateRanges": [
+    {
+      "year": 2023,
+      "subject": "物理",
+      "score_min": 697,
+      "score_max": 750,
+      "count": 45,
+      "rank_from": 1,
+      "rank_to": 45
+    },
+    {
+      "year": 2023,
+      "subject": "历史",
+      "score_min": 669,
+      "score_max": 750,
+      "count": 6,
+      "rank_from": 1,
+      "rank_to": 6
+    },
+    {
+      "year": 2024,
+      "subject": "物理",
+      "score_min": 695,
+      "score_max": 750,
+      "count": 44,
+      "rank_from": 1,
+      "rank_to": 44
+    },
+    {
+      "year": 2024,
+      "subject": "历史",
+      "score_min": 670,
+      "score_max": 750,
+      "count": 9,
+      "rank_from": 1,
+      "rank_to": 9
+    },
+    {
+      "year": 2025,
+      "subject": "物理",
+      "score_min": 692,
+      "score_max": 750,
+      "count": 22,
+      "rank_from": 1,
+      "rank_to": 22
+    },
+    {
+      "year": 2025,
+      "subject": "历史",
+      "score_min": 674,
+      "score_max": 750,
+      "count": 15,
+      "rank_from": 1,
+      "rank_to": 15
+    }
+  ],
+  "existing2026Audit": {
+    "source_note": "审计对象为项目中原有的 2026 CSV；本次导入不改写这两份文件。",
+    "physics": {
+      "fileName": "ranks_2026_physics.csv",
+      "sha256": "2b67e332efd6ac829589f6293e11053ca530e111a85bac022a15266819fbb805",
+      "complete": false,
+      "row_count": 185,
+      "observed_score_min": 190,
+      "observed_score_max": 710,
+      "missing_score_count_within_observed_range": 336,
+      "gap_ranges": [
+        {
+          "score_min": 211,
+          "score_max": 294,
+          "count": 84
+        },
+        {
+          "score_min": 337,
+          "score_max": 420,
+          "count": 84
+        },
+        {
+          "score_min": 463,
+          "score_max": 546,
+          "count": 84
+        },
+        {
+          "score_min": 589,
+          "score_max": 664,
+          "count": 76
+        },
+        {
+          "score_min": 701,
+          "score_max": 704,
+          "count": 4
+        },
+        {
+          "score_min": 706,
+          "score_max": 709,
+          "count": 4
+        }
+      ],
+      "cumulative_reversal_count": 2,
+      "cumulative_reversals": [
+        {
+          "higher_score": 705,
+          "lower_score": 700
+        },
+        {
+          "higher_score": 700,
+          "lower_score": 699
+        }
+      ],
+      "contiguous_count_mismatch_count": 1,
+      "contiguous_count_mismatches": [
+        {
+          "higher_score": 700,
+          "lower_score": 699
+        }
+      ],
+      "anomalous_remark_row_count": 3,
+      "reliable_score_runs": [
+        {
+          "score_min": 190,
+          "score_max": 210,
+          "count": 21
+        },
+        {
+          "score_min": 295,
+          "score_max": 336,
+          "count": 42
+        },
+        {
+          "score_min": 421,
+          "score_max": 462,
+          "count": 42
+        },
+        {
+          "score_min": 547,
+          "score_max": 588,
+          "count": 42
+        },
+        {
+          "score_min": 665,
+          "score_max": 698,
+          "count": 34
+        },
+        {
+          "score_min": 710,
+          "score_max": 710,
+          "count": 1
+        }
+      ],
+      "limitation": "现有 2026 数据存在缺分和原始累计人数异常，只可将未标异常的精确分数作为换算锚点，不得视为完整一分一段表。"
+    },
+    "history": {
+      "fileName": "ranks_2026_history.csv",
+      "sha256": "1d36f77804c52b3be445fe838287fb8d6d63154ac0a0bf2db9a7ce01cff4c90d",
+      "complete": false,
+      "row_count": 176,
+      "observed_score_min": 172,
+      "observed_score_max": 680,
+      "missing_score_count_within_observed_range": 333,
+      "gap_ranges": [
+        {
+          "score_min": 184,
+          "score_max": 267,
+          "count": 84
+        },
+        {
+          "score_min": 310,
+          "score_max": 393,
+          "count": 84
+        },
+        {
+          "score_min": 436,
+          "score_max": 519,
+          "count": 84
+        },
+        {
+          "score_min": 562,
+          "score_max": 637,
+          "count": 76
+        },
+        {
+          "score_min": 672,
+          "score_max": 672,
+          "count": 1
+        },
+        {
+          "score_min": 675,
+          "score_max": 676,
+          "count": 2
+        },
+        {
+          "score_min": 678,
+          "score_max": 679,
+          "count": 2
+        }
+      ],
+      "cumulative_reversal_count": 4,
+      "cumulative_reversals": [
+        {
+          "higher_score": 677,
+          "lower_score": 674
+        },
+        {
+          "higher_score": 673,
+          "lower_score": 671
+        },
+        {
+          "higher_score": 671,
+          "lower_score": 670
+        },
+        {
+          "higher_score": 666,
+          "lower_score": 665
+        }
+      ],
+      "contiguous_count_mismatch_count": 5,
+      "contiguous_count_mismatches": [
+        {
+          "higher_score": 674,
+          "lower_score": 673
+        },
+        {
+          "higher_score": 671,
+          "lower_score": 670
+        },
+        {
+          "higher_score": 667,
+          "lower_score": 666
+        },
+        {
+          "higher_score": 666,
+          "lower_score": 665
+        },
+        {
+          "higher_score": 653,
+          "lower_score": 652
+        }
+      ],
+      "anomalous_remark_row_count": 7,
+      "reliable_score_runs": [
+        {
+          "score_min": 172,
+          "score_max": 183,
+          "count": 12
+        },
+        {
+          "score_min": 268,
+          "score_max": 309,
+          "count": 42
+        },
+        {
+          "score_min": 394,
+          "score_max": 435,
+          "count": 42
+        },
+        {
+          "score_min": 520,
+          "score_max": 561,
+          "count": 42
+        },
+        {
+          "score_min": 638,
+          "score_max": 664,
+          "count": 27
+        },
+        {
+          "score_min": 667,
+          "score_max": 669,
+          "count": 3
+        },
+        {
+          "score_min": 680,
+          "score_max": 680,
+          "count": 1
+        }
+      ],
+      "limitation": "现有 2026 数据存在缺分和原始累计人数异常，只可将未标异常的精确分数作为换算锚点，不得视为完整一分一段表。"
+    }
+  }
+}

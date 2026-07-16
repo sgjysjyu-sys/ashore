@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test",
-    "import:data": "node scripts/import-real-data.mjs"
+    "import:data": "node scripts/import-real-data.mjs",
+    "import:ranks": "node scripts/import-rank-data.mjs"
   },
   "dependencies": {
     "element-plus": "^2.10.4",

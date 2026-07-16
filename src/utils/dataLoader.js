@@ -10,6 +10,15 @@ const DATA_FILES = {
   schools: 'schools.csv',
 }
 
+const HISTORICAL_RANK_FILES = [
+  { year: 2023, subject: 'physics', file: 'ranks_2023_physics.csv' },
+  { year: 2023, subject: 'history', file: 'ranks_2023_history.csv' },
+  { year: 2024, subject: 'physics', file: 'ranks_2024_physics.csv' },
+  { year: 2024, subject: 'history', file: 'ranks_2024_history.csv' },
+  { year: 2025, subject: 'physics', file: 'ranks_2025_physics.csv' },
+  { year: 2025, subject: 'history', file: 'ranks_2025_history.csv' },
+]
+
 let dataPromise
 
 export function getDataUrl(fileName) {
@@ -30,9 +39,28 @@ export async function loadCsv(fileName) {
 
 export function loadAllData() {
   if (!dataPromise) {
-    dataPromise = Promise.all(
+    const currentData = Promise.all(
       Object.entries(DATA_FILES).map(async ([key, file]) => [key, await loadCsv(file)]),
     ).then(Object.fromEntries)
+    const historicalData = Promise.all(
+      HISTORICAL_RANK_FILES.map(async ({ year, subject, file }) => ({
+        year,
+        subject,
+        rows: await loadCsv(file),
+      })),
+    )
+
+    dataPromise = Promise.all([currentData, historicalData]).then(([data, rankSets]) => {
+      const historicalRanks = {
+        2023: { physics: [], history: [] },
+        2024: { physics: [], history: [] },
+        2025: { physics: [], history: [] },
+      }
+      rankSets.forEach(({ year, subject, rows }) => {
+        historicalRanks[year][subject] = rows
+      })
+      return { ...data, historicalRanks }
+    })
   }
   return dataPromise
 }

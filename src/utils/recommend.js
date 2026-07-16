@@ -40,9 +40,184 @@ export function scoreToRank(score, subject, rankRows) {
   const exact = rankRows.find((row) =>
     (!text(row.subject) || text(row.subject) === text(subject))
     && numberValue(row.score) === target
-    && !text(row.remarks).includes('异常'),
+    && isReliableRankRow(row),
   )
   return exact ? (positiveNumber(exact.rank_to) ?? positiveNumber(exact.rank_from)) : undefined
+}
+
+function isReliableRankRow(row) {
+  const status = `${text(row?.quality)} ${text(row?.remarks)}`
+  return !/异常|anomal(?:y|ous)|abnormal/i.test(status)
+}
+
+function rankRowValue(row) {
+  return positiveNumber(row?.rank_to) ?? positiveNumber(row?.rank_from)
+}
+
+function rankRowBounds(row) {
+  const score = numberValue(row?.score)
+  if (score === undefined) return undefined
+  const scoreMax = numberValue(row?.score_max) ?? score
+  return {
+    min: Math.min(score, scoreMax),
+    max: Math.max(score, scoreMax),
+  }
+}
+
+function subjectRows(rows, subject, reliableOnly = false) {
+  return (rows || []).filter((row) =>
+    (!text(row.subject) || text(row.subject) === text(subject))
+    && rankRowValue(row) !== undefined
+    && (!reliableOnly || isReliableRankRow(row)),
+  )
+}
+
+function exactRankAtScore(rows, score, subject, reliableOnly = false) {
+  const matches = subjectRows(rows, subject, reliableOnly)
+    .map((row) => ({ row, bounds: rankRowBounds(row) }))
+    .filter(({ bounds }) => bounds && score >= bounds.min && score <= bounds.max)
+    .sort((a, b) => (a.bounds.max - a.bounds.min) - (b.bounds.max - b.bounds.min))
+
+  return matches.length ? rankRowValue(matches[0].row) : undefined
+}
+
+function curvePoints(rows, subject, reliableOnly = false) {
+  const points = subjectRows(rows, subject, reliableOnly)
+    .map((row) => ({ score: numberValue(row.score), rank: rankRowValue(row) }))
+    .filter((point) => point.score !== undefined && point.rank !== undefined)
+    .sort((a, b) => a.score - b.score)
+
+  const unique = new Map()
+  points.forEach((point) => {
+    if (!unique.has(point.score)) unique.set(point.score, point)
+  })
+  return [...unique.values()]
+}
+
+function findScoreAnchors(rows, score, subject, reliableOnly = false) {
+  const points = curvePoints(rows, subject, reliableOnly)
+  let lower
+  let upper
+  points.forEach((point) => {
+    if (point.score < score && (!lower || point.score > lower.score)) lower = point
+    if (point.score > score && (!upper || point.score < upper.score)) upper = point
+  })
+  return { lower, upper }
+}
+
+function interpolateRank(rows, score, subject) {
+  const exact = exactRankAtScore(rows, score, subject)
+  if (exact !== undefined) return exact
+
+  const { lower, upper } = findScoreAnchors(rows, score, subject)
+  if (!lower || !upper || upper.score === lower.score) return undefined
+  const ratio = (score - lower.score) / (upper.score - lower.score)
+  return lower.rank + (upper.rank - lower.rank) * ratio
+}
+
+function historicalRows(data, year, subject) {
+  const key = text(subject) === '物理' ? 'physics' : 'history'
+  const chineseKey = text(subject) === '物理' ? '物理' : '历史'
+  const byYear = data?.historicalRanks?.[year] ?? data?.historicalRanks?.[String(year)]
+  return byYear?.[key]
+    ?? byYear?.[chineseKey]
+    ?? data?.historicalRanks?.[key]?.[year]
+    ?? data?.historicalRanks?.[key]?.[String(year)]
+    ?? data?.[`ranks${year}${key === 'physics' ? 'Physics' : 'History'}`]
+    ?? []
+}
+
+function median(values) {
+  const sorted = [...values].sort((a, b) => a - b)
+  const middle = Math.floor(sorted.length / 2)
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2
+}
+
+function rankResolution(rank, source, method, options = {}) {
+  const normalizedRank = Math.round(rank)
+  const rangeMin = Math.round(options.rangeMin ?? normalizedRank)
+  const rangeMax = Math.round(options.rangeMax ?? normalizedRank)
+  return {
+    rank: normalizedRank,
+    source,
+    method,
+    rangeMin: Math.min(rangeMin, rangeMax),
+    rangeMax: Math.max(rangeMin, rangeMax),
+    confidence: options.confidence || '高',
+    estimated: Boolean(options.estimated),
+  }
+}
+
+/**
+ * Resolve the user's province-wide rank. An explicitly entered rank always wins;
+ * score-based estimates are deliberately rejected when the available curves are
+ * too sparse or disagree too much.
+ */
+export function resolveUserRank(data, preferences) {
+  const subject = text(preferences?.subject)
+  const hasEnteredRank = text(preferences?.rank) !== ''
+  const enteredRank = positiveNumber(preferences?.rank)
+  if (hasEnteredRank && enteredRank === undefined) {
+    throw new Error('全省位次必须是大于 0 的数字。')
+  }
+  if (enteredRank !== undefined) {
+    return rankResolution(enteredRank, '用户输入', 'explicit')
+  }
+
+  const score = positiveNumber(preferences?.score)
+  if (score === undefined) throw new Error('高考分数必须是大于 0 的数字。')
+  const rankRows = subject === '物理' ? data?.ranksPhysics : data?.ranksHistory
+  const exact = exactRankAtScore(rankRows, score, subject, true)
+  if (exact !== undefined) {
+    return rankResolution(exact, '2026 一分一段精确值', 'exact-2026')
+  }
+
+  const { lower, upper } = findScoreAnchors(rankRows, score, subject, true)
+  if (lower && upper && upper.score - lower.score <= 5) {
+    const ratio = (score - lower.score) / (upper.score - lower.score)
+    const rank = lower.rank + (upper.rank - lower.rank) * ratio
+    return rankResolution(rank, '2026 一分一段短距插值', 'interpolation-2026', {
+      confidence: '中',
+      estimated: true,
+    })
+  }
+
+  const canCalibrate = score >= 150 && score <= 500
+    && lower && upper
+    && upper.score - lower.score <= 100
+  if (canCalibrate) {
+    const anchorRatio = (score - lower.score) / (upper.score - lower.score)
+    const estimates = [2023, 2024, 2025].flatMap((year) => {
+      const rows = historicalRows(data, year, subject)
+      const historicalAtScore = interpolateRank(rows, score, subject)
+      const historicalAtLower = interpolateRank(rows, lower.score, subject)
+      const historicalAtUpper = interpolateRank(rows, upper.score, subject)
+      if (!historicalAtScore || !historicalAtLower || !historicalAtUpper) return []
+
+      const scaleLower = lower.rank / historicalAtLower
+      const scaleUpper = upper.rank / historicalAtUpper
+      const scale = scaleLower + (scaleUpper - scaleLower) * anchorRatio
+      const estimate = historicalAtScore * scale
+      return Number.isFinite(estimate) && estimate > 0 ? [estimate] : []
+    })
+
+    if (estimates.length >= 2) {
+      const rank = median(estimates)
+      const rangeMin = Math.min(...estimates)
+      const rangeMax = Math.max(...estimates)
+      const dispersion = (rangeMax - rangeMin) / rank
+      if (dispersion <= 0.2) {
+        return rankResolution(rank, '近三年曲线经 2026 锚点校准估算', 'historical-calibrated', {
+          rangeMin,
+          rangeMax,
+          confidence: dispersion <= 0.1 ? '中' : '低',
+          estimated: true,
+        })
+      }
+    }
+  }
+
+  throw new Error('该分数缺少可靠的一分一段记录，请直接输入全省位次。')
 }
 
 export function classifyByRank(userRank, referenceRank) {
@@ -257,14 +432,8 @@ function recommendationReason(item, userRank) {
 }
 
 export function generateRecommendations(data, preferences) {
-  const subject = text(preferences.subject)
-  const rankRows = subject === '物理' ? data.ranksPhysics : data.ranksHistory
-  const hasEnteredRank = text(preferences.rank) !== ''
-  const enteredRank = positiveNumber(preferences.rank)
-  if (hasEnteredRank && enteredRank === undefined) throw new Error('全省位次必须是大于 0 的数字。')
-
-  const userRank = enteredRank ?? scoreToRank(preferences.score, subject, rankRows)
-  if (!userRank) throw new Error('该分数缺少可靠的一分一段记录，请直接输入全省位次。')
+  const rankResult = resolveUserRank(data, preferences)
+  const userRank = rankResult.rank
 
   const scoreMaps = {
     2025: createScoreMap(data.scores2025),
@@ -277,8 +446,17 @@ export function generateRecommendations(data, preferences) {
         ? (item.referenceRank - userRank) / userRank
         : undefined
       const category = classifyByRank(userRank, item.referenceRank)
+      const endpointCategories = item.referenceRank
+        ? [
+            classifyByRank(rankResult.rangeMin, item.referenceRank),
+            classifyByRank(rankResult.rangeMax, item.referenceRank),
+          ]
+        : []
+      const crossesCategory = rankResult.rangeMin !== rankResult.rangeMax
+        && new Set(endpointCategories.map((value) => value ?? '不推荐')).size > 1
       return {
         ...item,
+        risks: uniqueTexts([...item.risks, ...(crossesCategory ? ['分层可能跨界'] : [])]),
         relativeDelta,
         category,
         categoryType: CATEGORY_META[category]?.type || 'info',
@@ -289,15 +467,22 @@ export function generateRecommendations(data, preferences) {
   const missingHistoryCount = candidates.filter((item) => !item.referenceRank).length
   const items = candidates
     .filter((item) => item.category)
-    .sort((a, b) => CATEGORY_META[a.category].order - CATEGORY_META[b.category].order
-      || Math.abs(a.relativeDelta) - Math.abs(b.relativeDelta)
+    .sort((a, b) => a.referenceRank - b.referenceRank
       || CONFIDENCE_META[a.confidence].order - CONFIDENCE_META[b.confidence].order
+      || a.schoolCode.localeCompare(b.schoolCode, 'zh-CN', { numeric: true })
       || a.groupCode.localeCompare(b.groupCode, 'zh-CN')
       || (a.representativeMajor?.majorCode || '').localeCompare(b.representativeMajor?.majorCode || '', 'zh-CN'))
 
   return {
     userRank,
-    rankSource: enteredRank !== undefined ? '用户输入' : '按 2026 一分一段表换算',
+    rankSource: rankResult.source,
+    rankMethod: rankResult.method,
+    rankRange: { min: rankResult.rangeMin, max: rankResult.rangeMax },
+    rankRangeMin: rankResult.rangeMin,
+    rankRangeMax: rankResult.rangeMax,
+    rankConfidence: rankResult.confidence,
+    rankEstimated: rankResult.estimated,
+    rankResolution: rankResult,
     items,
     missingHistoryCount,
     missingEstimateCount: missingHistoryCount,
