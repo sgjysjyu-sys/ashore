@@ -2,10 +2,11 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { loadAllData } from '../utils/dataLoader'
-import { scoreToRank } from '../utils/recommend'
+import { resolveUserRank } from '../utils/recommend'
 
 const loading = ref(true)
 const programs = ref([])
+const allData = ref()
 const filters = reactive({ subject: '不限', score: undefined, rank: undefined, school: '', major: '' })
 const page = ref(1)
 const pageSize = 12
@@ -16,20 +17,64 @@ const numberValue = (value) => {
 }
 const yes = (value) => ['是', 'true', '1', 'yes'].includes(text(value).toLowerCase())
 const formatNumber = (value) => numberValue(value)?.toLocaleString() || '-'
+const confidenceText = (value) => {
+  const normalized = text(value)
+  return ({ high: '较高', medium: '中等', low: '较低', 高: '较高', 中: '中等', 低: '较低' })[normalized] || normalized
+}
+
+function normalizeRankResolution(resolution) {
+  const rank = numberValue(resolution?.rank ?? resolution?.userRank)
+  if (!rank) return undefined
+  const rawRange = resolution?.rankRange
+  const rawMin = Array.isArray(rawRange) ? rawRange[0] : rawRange?.min ?? rawRange?.rangeMin ?? rawRange?.lower
+  const rawMax = Array.isArray(rawRange) ? rawRange[1] : rawRange?.max ?? rawRange?.rangeMax ?? rawRange?.upper
+  const first = numberValue(rawMin ?? resolution?.rankRangeMin ?? resolution?.rangeMin)
+  const second = numberValue(rawMax ?? resolution?.rankRangeMax ?? resolution?.rangeMax)
+  const range = first && second
+    ? { min: Math.min(first, second), max: Math.max(first, second) }
+    : undefined
+  const source = text(resolution?.source ?? resolution?.rankSource) || '一分一段表换算'
+  const method = text(resolution?.method ?? resolution?.rankMethod)
+  const estimatedFlag = resolution?.estimated ?? resolution?.rankEstimated
+  const estimated = estimatedFlag === undefined
+    ? /估算|插值|calibrat|interpolat/i.test(`${source} ${method}`)
+    : estimatedFlag === true || ['true', '1', 'yes', '是'].includes(text(estimatedFlag).toLowerCase())
+  return {
+    rank,
+    source,
+    method,
+    range,
+    rangeText: range ? `${range.min.toLocaleString()}—${range.max.toLocaleString()} 位` : '',
+    confidence: confidenceText(resolution?.confidence ?? resolution?.rankConfidence),
+    estimated,
+  }
+}
 
 const rankState = computed(() => {
   const enteredRank = numberValue(filters.rank)
-  if (enteredRank) return { rank: enteredRank, source: '用户输入位次' }
+  if (enteredRank) return { rank: enteredRank, source: '用户输入', estimated: false }
   if (!numberValue(filters.score)) return { rank: undefined, source: '' }
   if (filters.subject === '不限') return { rank: undefined, source: '', error: '仅填写分数时，请先选择物理或历史。' }
-  const rows = filters.subject === '物理' ? rankRows.value.physics : rankRows.value.history
-  const rank = scoreToRank(filters.score, filters.subject, rows)
-  return rank
-    ? { rank, source: `按 2026 一分一段表换算：${rank.toLocaleString()} 位` }
-    : { rank: undefined, source: '', error: '该分数缺少可靠的一分一段记录，请直接填写全省位次。' }
+  if (!allData.value) return { rank: undefined, source: '' }
+  try {
+    const resolution = normalizeRankResolution(resolveUserRank(allData.value, {
+      subject: filters.subject,
+      score: filters.score,
+    }))
+    return resolution || { rank: undefined, source: '', error: '该分数暂时无法安全换算位次，请直接填写全省位次。' }
+  } catch (error) {
+    return { rank: undefined, source: '', error: error.message || '该分数暂时无法安全换算位次，请直接填写全省位次。' }
+  }
 })
 
-const rankRows = ref({ physics: [], history: [] })
+const rankEstimateDescription = computed(() => {
+  const details = []
+  if (rankState.value.rangeText) details.push(`估算区间为 ${rankState.value.rangeText}`)
+  if (rankState.value.confidence) details.push(`换算置信度为${rankState.value.confidence}`)
+  details.push('估算结果只用于项目筛选，不是官方位次，也不代表录取概率；取得正式位次后请优先填写位次复核。')
+  return details.join('；')
+})
+
 const filtered = computed(() => {
   if (rankState.value.error) return []
   const targetRank = rankState.value.rank
@@ -70,7 +115,7 @@ watch(() => [filters.subject, filters.score, filters.rank, filters.school, filte
 onMounted(async () => {
   try {
     const data = await loadAllData()
-    rankRows.value = { physics: data.ranksPhysics || [], history: data.ranksHistory || [] }
+    allData.value = data
     programs.value = (data.plans || []).filter((row) => yes(row.joint_program)).map(normalizeProgram)
   } catch (error) {
     ElMessage.error(error.message || '联合培养数据加载失败')
@@ -92,7 +137,8 @@ onMounted(async () => {
       <el-input v-model="filters.major" clearable placeholder="专业名称" />
     </div>
     <el-alert v-if="rankState.error" class="rank-alert" :title="rankState.error" type="error" :closable="false" show-icon />
-    <div v-else class="result-meta"><span>共 {{ filtered.length }} 个专业项目</span><span v-if="rankState.source">位次依据：{{ rankState.source }}</span></div>
+    <div v-else class="result-meta"><span>共 {{ filtered.length }} 个专业项目</span><span v-if="rankState.source">参考位次：{{ formatNumber(rankState.rank) }}（{{ rankState.source }}）</span></div>
+    <el-alert v-if="rankState.estimated" class="rank-alert" title="当前参考位次为换算估算值，请结合本人官方位次复核" :description="rankEstimateDescription" type="warning" :closable="false" show-icon />
     <div class="program-grid" v-loading="loading">
       <article v-for="item in pageRows" :key="`${item.subject}:${item.groupCode}:${item.majorCode}`" class="surface-card">
         <div class="program-top"><el-tag>专本联合培养</el-tag><span>{{ item.subject }}</span></div>
